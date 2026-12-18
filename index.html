@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tenerife: místa a zážitky</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+*, *::before, *::after { box-sizing: inherit; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+/* Layout: nahoře lišta se jmény (kdo hlasuje), pod ní mapa ostrova vlevo a seznam míst vpravo. Barva = oblast, štítek = typ, štítky se jmény = kdo co chce. */
+:root {
+  --bg: #f1efe9;          /* světlý sopečný popel */
+  --surface: #ffffff;
+  --fg: #1d1f22;          /* čedič */
+  --muted: #5f646b;
+  --line: #d9d6cd;
+  --water: #cfe1ea;       /* Atlantik */
+  --land: #f6f3ea;
+  --accent: #b9472a;      /* láva */
+  --seen: #2b5fa8;
+  --yes: #1f7a4d;
+  --maybe: #b7791f;
+  --no: #8f949a;
+  --on: #ffffff;         /* text na plné barvě */
+  --a-t: #b9472a; --a-n: #4f7d2e; --a-nw: #2f6f8f; --a-ne: #7a4fa0; --a-e: #a8611a; --a-s: #c2407a; --a-x: #5f646b;
+  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15171a; --surface: #1e2125; --fg: #ecebe6; --muted: #a2a7ad; --line: #33373c;
+  --water: #183041; --land: #26292d; --accent: #e8714f; --seen: #5b8fd6; --yes: #4fbf86; --maybe: #e0a84a; --no: #727880; --on: #15171a;
+  --a-t: #e8714f; --a-n: #8bbd5c; --a-nw: #5fa8cc; --a-ne: #b08ad6; --a-e: #e09a52; --a-s: #e57aa8; --a-x: #a2a7ad; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #15171a; --surface: #1e2125; --fg: #ecebe6; --muted: #a2a7ad; --line: #33373c;
+  --water: #183041; --land: #26292d; --accent: #e8714f; --seen: #5b8fd6; --yes: #4fbf86; --maybe: #e0a84a; --no: #727880; --on: #15171a;
+  --a-t: #e8714f; --a-n: #8bbd5c; --a-nw: #5fa8cc; --a-ne: #b08ad6; --a-e: #e09a52; --a-s: #e57aa8; --a-x: #a2a7ad; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.45; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(28px, 5vw, 42px); line-height: 1.05; margin: 0; text-wrap: balance; }
+.lead { color: var(--muted); margin: 8px 0 0; max-width: 64ch; }
+.tally { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-variant-numeric: tabular-nums; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.status { font-size: 13px; color: var(--muted); margin-top: 8px; min-height: 1.2em; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; margin-top: 20px; align-items: start; }
+@media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+.mapbox { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+@media (max-width: 820px) { .mapbox { position: static; } }
+.mapbox svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); padding: 8px 4px 2px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.note { font-size: 12px; color: var(--muted); padding: 2px 4px 0; }
+
+.pin { cursor: pointer; }
+.pin circle.hit { fill: transparent; }
+.pin text { font-family: var(--font-body); font-size: 10px; fill: var(--fg); paint-order: stroke; stroke: var(--land); stroke-width: 3px; pointer-events: none; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.filters + .filters { margin-bottom: 14px; }
+.filters button { font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.filters.types button { font-size: 13px; padding: 4px 10px; }
+
+section.area { margin-bottom: 22px; }
+section.area h2 { font-family: var(--font-display); font-weight: 600; font-size: 20px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+section.area p.hint { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+.item { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; margin-bottom: 8px; scroll-margin-top: 16px; }
+.item.flash { outline: 2px solid var(--accent); }
+.item .name { font-weight: 700; }
+.item .what { color: var(--muted); font-size: 14px; }
+.item .meta { min-width: 0; }
+.kind { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-right: 6px; vertical-align: 2px; }
+.tag { font-size: 12px; color: var(--accent); font-weight: 700; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 13px; }
+.links a { color: var(--accent); text-underline-offset: 2px; }
+.links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; padding: 6px 9px; border: 0; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.seg button + button { border-left: 1px solid var(--line); }
+.ctl { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.seenbtn { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.seenbtn[aria-pressed="true"] { background: var(--seen); border-color: var(--seen); color: var(--on); }
+.seg button[aria-pressed="true"][data-v="chci"] { background: var(--yes); color: var(--on); }
+.seg button[aria-pressed="true"][data-v="mozna"] { background: var(--maybe); color: var(--on); }
+.seg button[aria-pressed="true"][data-v="ne"] { background: var(--no); color: var(--on); }
+@media (max-width: 560px) { .item { grid-template-columns: 1fr; } .ctl { flex-direction: row; flex-wrap: wrap; align-items: center; } }
+button:focus-visible, .pin:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .item { transition: background .15s; } }
+.whobar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.whobar.flash { outline: 2px solid var(--accent); }
+.whobar .lbl { font-weight: 700; margin-right: 4px; }
+.person, .addbtn { font: inherit; font-size: 15px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+.person[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 700; }
+.addbtn { border-style: dashed; color: var(--muted); background: transparent; }
+.addform { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.addform input { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); min-width: 0; width: 14em; max-width: 100%; }
+.addform button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); cursor: pointer; }
+.whos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.who { font-size: 12px; line-height: 1.5; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line); }
+.who.yes { background: var(--yes); border-color: var(--yes); color: var(--on); font-weight: 700; }
+.who.maybe { border-color: var(--maybe); }
+.who.no { color: var(--muted); text-decoration: line-through; }
+.score { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 999px; background: var(--yes); color: var(--on); font-weight: 700; font-size: 13px; margin-right: 8px; vertical-align: 1px; font-variant-numeric: tabular-nums; }
+.score.zero { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+
+.foot { margin-top: 28px; font-size: 13px; color: var(--muted); max-width: 64ch; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tenerife: místa a zážitky</h1>
+  <p class="lead">Vyber nahoře svoje jméno a u každého místa klepni na <b>Chci</b>, <b>Možná</b> nebo <b>Ne</b>. Hlasy ostatních vidíš hned u místa a v <b>Žebříčku</b> je, na čem se shodneme. Stav a ceny jsem ověřovala na webu 14. a 15. 11. 2026, ceny ber jako orientační.</p>
+
+  <div class="whobar" id="whobar" role="group" aria-label="Kdo hlasuje">
+    <span class="lbl">Kdo hlasuje?</span>
+    <span id="people"></span>
+    <button type="button" class="addbtn" id="addbtn">+ Přidat jméno</button>
+  </div>
+  <form class="addform" id="addform" hidden>
+    <input type="text" id="newname" maxlength="20" autocomplete="off" placeholder="Tvoje jméno" aria-label="Tvoje jméno">
+    <button type="submit" id="addsubmit">Přidat</button>
+  </form>
+
+  <div class="tally" id="tally"></div>
+  <div class="status" id="status" role="status">Načítám hlasy…</div>
+
+  <div class="grid">
+    <div class="mapbox">
+      <svg id="map" viewBox="0 0 640 540" role="img" aria-label="Schematická mapa Tenerife s vyznačenými místy"></svg>
+      <div class="legend" id="legend"></div>
+      <div class="note">Plná tečka = někdo chce, čím větší, tím víc lidí. Poloplná = zatím jen Možná. Prázdná = nikdo nehlasoval. Místa, kde všichni řekli Ne, na mapě nejsou. Trojúhelník = vrchol Teide. Obrys ostrova i polohy jsou přibližné. Klepnutím na tečku najdeš místo v seznamu.</div>
+    </div>
+    <div>
+      <div class="filters" role="group" aria-label="Co zobrazit">
+        <button type="button" id="f-all" data-f="all" aria-pressed="true">Vše</button>
+        <button type="button" id="f-todo" data-f="todo" aria-pressed="false">Zbývá mi</button>
+        <button type="button" id="f-mine" data-f="mine" aria-pressed="false">Moje Chci</button>
+        <button type="button" id="f-top" data-f="top" aria-pressed="false">Žebříček</button>
+        <button type="button" id="f-new" data-f="new" aria-pressed="false">Nebyli jsme</button>
+        <button type="button" id="f-videli" data-f="videli" aria-pressed="false">Byli jsme</button>
+      </div>
+      <div class="filters types" role="group" aria-label="Filtr podle typu">
+        <button type="button" id="k-all" data-k="all" aria-pressed="true">Všechny typy</button>
+        <button type="button" id="k-p" data-k="p" aria-pressed="false">Pláže</button>
+        <button type="button" id="k-t" data-k="t" aria-pressed="false">Treky</button>
+        <button type="button" id="k-m" data-k="m" aria-pressed="false">Místa</button>
+        <button type="button" id="k-z" data-k="z" aria-pressed="false">Zážitky</button>
+        <button type="button" id="k-j" data-k="j" aria-pressed="false">Jídlo</button>
+      </div>
+      <div id="list"></div>
+    </div>
+  </div>
+  <p class="foot">Hlasy se ukládají samy a ostatní je uvidí zhruba do půl minuty. Stránka je bez přihlášení: kdo má odkaz, může hlasovat i měnit hlasy ostatních, tak ho posílej jen rodině. <span id="synced"></span></p>
+</div>
+
+<script>
+const AREAS = {
+  t:  { name: "Teide a hory", hint: "Národní park Las Cañadas, nad 2 000 m. Bývá zima a vítr, i když dole je léto.", c: "--a-t" },
+  n:  { name: "Sever: Puerto de la Cruz a údolí Orotava", hint: "Zelený sever, černé pláže, silnější vlny.", c: "--a-n" },
+  nw: { name: "Severozápad: Teno, Masca, Garachico", hint: "Divoké hory a úzké silnice. Na jeden až dva dny.", c: "--a-nw" },
+  ne: { name: "Severovýchod: Anaga, La Laguna, Santa Cruz", hint: "Vavřínový les, odlehlé vesnice, hlavní město.", c: "--a-ne" },
+  e:  { name: "Východ: Güímar, Candelaria, El Médano", hint: "Suché pobřeží, vítr, lávová pole.", c: "--a-e" },
+  s:  { name: "Jih: Costa Adeje, Los Cristianos, Los Gigantes", hint: "Nejvíc slunce a upravené pláže.", c: "--a-s" },
+  x:  { name: "Jídlo po celém ostrově", hint: "Co ochutnat a kde nakoupit. Na mapě nejsou.", c: "--a-x" },
+};
+const KINDS = { p: "Pláž", t: "Trek", m: "Místo", z: "Zážitek", j: "Jídlo" };
+// id, oblast, typ, název, popis, lat, lon (přibližně), štítek
+const PLACES = [
+  ["lanovka","t","z","Lanovka na Teide","Z 2 356 m na 3 555 m za pár minut. Lístky koupit předem na volcanoteide.com, při silném větru nejezdí. Lístek na lanovku není povolení na vrchol.",28.2557,-16.6196,"rezervace"],
+  ["vrchol","t","t","Vrchol Teide, 3 715 m","Posledních asi 160 výškových metrů stezkou Telesforo Bravo od horní stanice lanovky. Povolení se rezervuje na tenerifeon.es až 28 dní předem. Od ledna 2026 stojí 15 € pro dospělého, který na Kanárech nebydlí. Bez povolení hrozí pokuta až 600 €.",28.2723,-16.6424,"povolení"],
+  ["roques","t","t","Roques de García","Okruh kolem skalních věží, 3,5 km, asi 2 h. Zdarma a bez rezervace. Skála Roque Cinchado byla na bankovce. Úřady chystají placené parkování s rezervací, zatím to jen oznámily.",28.2235,-16.629],
+  ["ucanca","t","m","Llano de Ucanca","Rovina pod Roques de García, nejznámější pohled na Teide.",28.2150,-16.6450],
+  ["narices","t","m","Mirador Las Narices del Teide","Vyhlídka na Pico Viejo a lávové proudy z erupce 1798.",28.2380,-16.6900],
+  ["samara","t","t","Montaña de Samara","Krátký okruh mezi sopečnými kužely a borovicemi, asi 1,5 h.",28.2688,-16.7192],
+  ["chinyero","t","t","Volcán Chinyero","Sopka, která naposledy vybuchla v roce 1909. Nejkratší cesta z Los Partidos de Franquis má 4,7 km, ze Santiago del Teide 7,4 km a 2,5 h. Bez povolení.",28.293,-16.777],
+  ["mblanca","t","t","Montaña Blanca","Výstup pemzovou krajinou k lávovým koulím Huevos del Teide, asi 2 h nahoru. Je to stezka číslo 7 a i na ni je teď potřeba povolení z tenerifeon.es.",28.2625,-16.596,"povolení"],
+  ["minas","t","m","Minas de San José","Světlá pemzová pláň u silnice, krajina jako na Měsíci.",28.2380,-16.6060],
+  ["lunar","t","t","Paisaje Lunar","Bílé skalní věže v borovém lese nad Vilaflorem. Celý okruh z Vilafloru má 13 km a trvá 4 až 5 h. Od parkoviště Los Escurriales vede krátký okruh 3,6 km. Zdarma, bez povolení.",28.1777,-16.6525],
+  ["vilaflor","t","m","Vilaflor","Jedna z nejvýše položených vesnic Španělska, obří borovice Pino Gordo.",28.1570,-16.6360],
+  ["portillo","t","m","El Portillo","Návštěvnické centrum parku se zahradou místních rostlin. Otevřeno 9–16 h.",28.304,-16.566],
+  ["izana","t","z","Observatoř Teide","Sluneční observatoř v Izaña. Prohlídka s průvodcem asi 1,5 h, kolem 21 € za dospělého, děti 8–16 let levněji. Jen s rezervací a vlastním autem.",28.3,-16.511,"rezervace"],
+  ["hvezdy","t","z","Hvězdy a západ slunce na Teide","Jedna z nejtemnějších obloh v Evropě. Večerní výlet od Volcano Teide: lanovka při západu slunce, večeře a dalekohledy, kolem 180 € za dospělého, děti až od 8 let. Existují levnější výlety bez lanovky.",28.235,-16.575,"rezervace"],
+  ["chipeque","t","m","Mirador de Chipeque","Vyhlídka na silnici přes borový les Corona Forestal. Často pod vámi moře mraků.",28.4000,-16.4600],
+  ["forestal","t","z","Forestal Park","Lanový park s lanovkami mezi stromy v lese Las Lagunetas, cestou na Teide. V zimě (listopad až březen) otevřeno jen pátek, sobota, neděle a svátky 10–18 h. Dospělý 26 €, dítě 5–12 let 21 €.",28.415,-16.405],
+  ["ctyrkolky","t","z","Čtyřkolky na Teide","Výlet na čtyřkolkách do národního parku s průvodcem, asi 3,5 h.",null,null],
+
+  ["puerto","n","m","Puerto de la Cruz","Staré město a rybářský přístav, promenáda u moře.",28.4160,-16.5500],
+  ["martianez","n","p","Lago Martiánez","Mořské bazény podle Césara Manriqueho u promenády. Dospělý 7 €, dítě 4–10 let 4 €. Otevírací dobu bazény nezveřejňují.",28.4185,-16.54],
+  ["loro","n","z","Loro Parque","Velká zoo s papoušky a mořskými zvířaty. Na celý den, denně 9:30–17:30, dospělý 44 €. Společná vstupenka se Siam Parkem kolem 78 €.",28.408,-16.564],
+  ["jardin","n","p","Playa Jardín","Černá pláž se zahradami. V roce 2026 byla čtyřikrát zavřená kvůli bakteriím ve vodě, naposledy ji otevřeli 9. října. Novější zprávu jsem nenašla. Jestli se smí koupat, vyhlašuje radnice.",28.412,-16.568,"ověřit"],
+  ["botanico","n","m","Botanická zahrada v Puertu","Jardín de Aclimatación z roku 1788, obří fíkovník. Otevřeno 9–18 h, vstup kolem 3 €.",28.4105,-16.5345],
+  ["litre","n","m","Jardín Sitio Litre","Malá stará zahrada z roku 1730 s orchidejemi a dračím stromem. Otevřeno 9:30–17 h, vstup kolem 4,50 €.",28.4135,-16.5465],
+  ["orotava","n","m","La Orotava","Historické centrum, dřevěné balkony Casa de los Balcones, zahrady Victoria.",28.3900,-16.5230],
+  ["humboldt","n","m","Mirador de Humboldt","Vyhlídka na celé údolí Orotava až k Teide. Volně přístupná, na parkování je málo místa.",28.403,-16.497],
+  ["bollullo","n","p","Playa del Bollullo","Divoká černá pláž pod útesy, cesta mezi banánovníky. Silné vlny. Podle zpráv otevřená.",28.4113,-16.5018],
+  ["ancon","n","p","Playa de Los Patos","Dlouhá divoká pláž u El Ancón. Zavřená od prosince 2023 kvůli padajícímu kamení. V červnu 2026 neexistoval plán, kdy se otevře.",28.417,-16.483,"zavřeno"],
+  ["castro","n","t","Rambla de Castro","Pobřežní stezka mezi palmami, stará pevnůstka a vodárna. Celá trasa má asi 8 km a 2,5 h, dá se jít jen kus. Nedatovaná zpráva píše o zavřených úsecích, v květnu 2026 se ale chodila.",28.399,-16.592],
+  ["socorro","n","p","Playa El Socorro","Černá pláž, surfaři.",28.4000,-16.6140],
+  ["ruiz","n","t","Barranco de Ruiz","Soutěskou od pobřeží nahoru, schody a vavřínový les. Asi 1,5 až 2 h. Podle nedatované zprávy je vnitřek soutěsky oplocený kvůli padajícímu kamení.",28.393,-16.638,"ověřit"],
+  ["laja","n","p","Charco de la Laja","Přírodní mořský bazén pod útesem v San Juan de la Rambla. Jen při klidném moři, při vlnách ho radnice zavírá. Zprávu o zavření v roce 2026 jsem nenašla.",28.3955,-16.65],
+  ["charcoviento","n","p","Charco del Viento","Klidné lávové bazény v La Guancha.",28.3900,-16.6700],
+  ["guachinche","n","j","Guachinche","Lidová vinárna na severu: domácí víno, maso, brambory. Hledat podle místních tipů.",null,null],
+  ["casavino","n","j","Casa del Vino, El Sauzal","Muzeum vína s výhledem na Teide. Vstup zdarma, platí se ochutnávky. Nejlíp úterý až sobota dopoledne.",28.476,-16.428],
+  ["banansever","n","z","Banánová plantáž El Rincón","Eko plantáž na adrese Carretera El Rincón 71 v La Orotava. Prohlídka 50 minut, ochutnávka banánů a panák banánového likéru. Od 20 €.",28.412,-16.508,"rezervace"],
+  ["med","n","j","Casa de la Miel, El Sauzal","Muzeum medu hned vedle Casa del Vino, ochutnávka místních medů.",28.479,-16.424],
+  ["gofio","n","j","Mlýn na gofio v La Orotava","Gofio je pražená mouka, kterou jedli už Guančové. Ve starých mlýnech ho melou a prodávají dodnes.",28.388,-16.526],
+  ["koberce","n","z","Květinové koberce v La Orotava","Ulice a náměstí pokryté obrazy z květin a sopečného písku, týden po svátku Božího těla. V roce 2027 to vychází na čtvrtek 3. června, program radnice ještě nevydala.",null,null],
+  ["casaabaco","n","z","Flamenco v Casa Ábaco","Flamenco ve starém panském domě v Puerto de la Cruz. Začátek ve 20 h, asi 1,5 h, lístky kolem 30 €.",28.405,-16.548],
+  ["monje","n","j","Bodegas Monje, El Sauzal","Vinařství v 600 m nad mořem. Prohlídka s ochutnávkou asi 50 minut: 4 kanárská vína a 4 sýry.",28.465,-16.435],
+  ["maranuela","n","j","Finca Marañuela","Malé vinařství v La Perdoma nad La Orotavou, Camino La Arbeja 48. Prohlídka vinice a sklepa 2 h, ochutnávka 4 přírodních vín, od 40 €. Roste tu i káva, ochutnávku kávy ale žádný zdroj nepotvrzuje.",28.385,-16.56,"rezervace"],
+
+  ["garachico","nw","m","Garachico","Historické městečko, které v roce 1706 zasypala láva. Náměstí a skála Roque de Garachico v moři.",28.3730,-16.7660],
+  ["caleton","nw","p","El Caletón","Přírodní bazény ve ztuhlé lávě v Garachicu.",28.3760,-16.7610],
+  ["drago","nw","m","Drago Milenario","Prastarý dračí strom v Icod de los Vinos, symbol ostrova. Park kolem něj stojí 5 € za dospělého, v zimě je otevřený 10–18 h.",28.366,-16.721],
+  ["cuevaviento","nw","z","Cueva del Viento","Jeden z nejdelších lávových tunelů na světě. Prohlídka s průvodcem asi 2,5 h, helma a světlo v ceně. Dospělý 25 €, dítě 5–12 let 8,50 €, mladší děti nesmí. Rezervace na cuevadelviento.net.",28.354,-16.705,"rezervace"],
+  ["sanmarcos","nw","p","Playa de San Marcos","Malá zátoka s černým pískem pod Icodem, klidnější voda.",28.3790,-16.7270],
+  ["masca","nw","m","Masca","Vesnice v horách nad soutěskou, úzká silnice se serpentinami. Autem se smí, ale parkoviště je malé a stání omezené na 2 hodiny. Při výstraze před požáry mají auta návštěvníků vjezd zakázaný 9–16 h. Jezdí autobusy 355 a 365.",28.306,-16.842],
+  ["barrancomasca","nw","t","Soutěska Masca","Sestup soutěskou až k moři, zpět lodí do Los Gigantes. Jen s rezervací na caminobarrancodemasca.com, asi 275 lidí denně, kolem 40 € za dospělého, který na Kanárech nebydlí. Loď se kupuje zvlášť. Ke startu autobusem 355 ze Santiago del Teide. V které dny je otevřeno, se zdroje neshodnou.",28.295,-16.852,"rezervace"],
+  ["cherfe","nw","m","Mirador de Cherfe","Vyhlídka nad soutěskou Masca na ostrov La Gomera.",28.2960,-16.8180],
+  ["teno","nw","m","Punta de Teno","Maják na nejzápadnějším cípu, útesy. Silnice je od 29. října 2026 zavřená po sesuvu kamení a termín otevření není. I jindy se tam smí jen autobusem 369 z Buenavista del Norte nebo taxíkem.",28.342,-16.92,"zavřeno"],
+  ["tenoalto","nw","t","Teno Alto","Pastviny na náhorní plošině, kozí sýr. Kratší okruh z vesnice.",28.3420,-16.8820],
+  ["baracan","nw","t","Camino de Baracán","Hřebenová stezka s výhledy na obě strany ostrova, asi 2 až 3 h.",28.3300,-16.8600],
+  ["palmar","nw","m","Údolí El Palmar","Zelené údolí a sopka Montaña de la Cruz, napůl odtěžená.",28.3520,-16.8550],
+  ["erjos","nw","t","Charcas de Erjos","Jezírka v bývalých jílovnách, ptáci. Krátká procházka, asi 1 h.",28.3260,-16.8030],
+  ["motyli","nw","z","Motýlí park u dračího stromu","Mariposario del Drago, tropičtí motýli ve skleníku v Icodu. Otevřeno, poslední recenze jsou z listopadu 2026. Vstup 8,50 až 11 €, prohlídka zabere asi půl hodiny.",28.367,-16.724],
+  ["casaplatano","nw","z","Casa del Plátano, Icod","Malé muzeum banánů s plantáží, C. Hércules 4. Prohlídka na vlastní pěst, ochutnávka banánů a likéru. Otevřeno 11–19 h, vstup kolem 5 €.",28.369,-16.717],
+  ["bananbuenavista","nw","z","Banánová farma v Buenavista del Norte","Prohlídka banánové farmy na severozápadě bez pevné ceny, platí se dobrovolně na konci. Rezervace přes Civitatis.",null,null],
+
+  ["laguna","ne","m","San Cristóbal de La Laguna","Staré město na seznamu UNESCO, barevné domy, pěší ulice.",28.4875,-16.3150],
+  ["santacruz","ne","m","Santa Cruz de Tenerife","Hlavní město, park García Sanabria, promenáda.",28.4680,-16.2550],
+  ["africa","ne","j","Tržnice Nuestra Señora de África","Tržnice v Santa Cruz: ovoce, ryby, kozí sýr. Otevřeno jen dopoledne, pondělí až sobota 6–14 h, neděle 7–14 h.",28.462,-16.258],
+  ["auditorio","ne","m","Auditorio de Tenerife","Koncertní sál od Santiaga Calatravy, bílá vlna u moře.",28.4555,-16.2505],
+  ["muna","ne","m","Muzeum přírody a archeologie (MUNA)","Mumie původních obyvatel ostrova, Guančů. Pondělí až sobota 9–19 h, neděle 10–17 h. Vstup kolem 5 €, ten údaj je bez data.",28.4655,-16.247],
+  ["palmetum","ne","m","Palmetum","Park s palmami z celého světa na bývalé skládce. Denně 10–18 h, poslední vstup v 17 h. Vstup kolem 6 €.",28.451,-16.256],
+  ["teresitas","ne","p","Playa de Las Teresitas","Dlouhá pláž se světlým pískem dovezeným ze Sahary, klidná voda za vlnolamem.",28.5080,-16.1860],
+  ["mirteresitas","ne","m","Mirador de Las Teresitas","Vyhlídka shora na pláž a San Andrés.",28.5170,-16.1920],
+  ["sanandres","ne","j","San Andrés","Rybářská vesnice u Teresitas, čerstvé ryby.",28.5040,-16.1960],
+  ["benijo","ne","p","Playa de Benijo","Divoká černá pláž se skalami v moři. Sestup na pláž je od července 2024 zavřený kvůli padajícímu kamení a policie odtud lidi vykazuje. Skály jsou vidět i shora.",28.573,-16.186,"zavřeno"],
+  ["bodegas","ne","p","Playa del Roque de las Bodegas","Malá pláž s rybími restauracemi u Taganany.",28.5700,-16.1990],
+  ["taganana","ne","m","Taganana","Bílá vesnice ve strmém údolí Anagy.",28.5640,-16.2080],
+  ["sentidos","ne","t","Sendero de los Sentidos","Krátké stezky vavřínovým lesem u Cruz del Carmen, 10 až 40 min. Parkoviště bývá plné, obyvatelé Anagy protestují proti množství aut.",28.531,-16.28],
+  ["ingles","ne","m","Mirador Pico del Inglés","Vyhlídka přes hřebeny Anagy, za jasna i na Teide.",28.5330,-16.2640],
+  ["chinamada","ne","t","Chinamada","Vesnice s domy vytesanými ve skále, stezka z Las Carboneras. Asi 2 h tam a zpět.",28.5650,-16.2700],
+  ["hidalgochin","ne","t","Punta del Hidalgo – Chinamada","Z konce silnice u majáku strmě nahoru do Chinamady, asi 3 h tam a zpět. Náročnější. Jedna nedatovaná recenze píše, že stezka je úředně zavřená.",28.573,-16.31,"ověřit"],
+  ["faro","ne","m","Maják Punta del Hidalgo","Moderní maják na konci silnice, západ slunce nad mořem.",28.5790,-16.3270],
+  ["bajamar","ne","p","Bazény Bajamar","Mořské bazény na severním pobřeží, i v Punta del Hidalgo.",28.5550,-16.3470],
+  ["tamadite","ne","t","Afur – Playa de Tamadite","Soutěskou z vesnice Afur k divoké pláži, asi 2 h tam a zpět. Při nebezpečí sesuvů bývá zavřená.",28.556,-16.248],
+  ["pijaral","ne","t","El Pijaral","Les s kapradinami a mechem, přezdívaný kouzelný. Povolení je zdarma přes tenerifeon.es, pouští 45 lidí denně a víkendy jsou brzy pryč. Bez povolení pokuta kolem 600 €.",28.556,-16.22,"povolení"],
+  ["chamorga","ne","t","Chamorga – Roque Bermejo","Z nejvzdálenější vesnice Anagy k majáku a malému přístavu, okruh asi 3 h. Úřad vede část stezky PR-TF 6 jako zavřenou, v srpnu 2026 ji ale lidé prošli.",28.57,-16.15,"ověřit"],
+  ["antequera","ne","p","Playa de Antequera","Odlehlá pláž, lodí nebo dlouhou stezkou.",28.5300,-16.1380],
+  ["cosmos","ne","m","Museo de la Ciencia y el Cosmos","Interaktivní muzeum vědy s planetáriem v La Laguně. Zhruba úterý až sobota 9–19:30, jinak 10–17 h, zdroje se liší. Cenu jsem nenašla.",28.472,-16.309],
+  ["karneval","ne","z","Karneval v Santa Cruz","Jeden z největších karnevalů na světě. V roce 2027 se v ulicích slaví 19. až 28. února, o dva týdny později než obvykle.",null,null],
+
+  ["candelaria","e","m","Candelaria","Bazilika a sochy guančských králů na nábřeží.",28.3540,-16.3720],
+  ["piramides","e","m","Pyramidy v Güímaru","Stupňovité kamenné terasy, park a muzeum o Thoru Heyerdahlovi. Denně 10–18 h. Základní vstup 12,50 €, plný s audioprůvodcem kolem 26 €.",28.321,-16.413],
+  ["malpais","e","t","Malpaís de Güímar","Lávové pole a sopka u moře, stezka asi 1,5 až 2 h.",28.3000,-16.3760],
+  ["donmartin","e","m","Mirador de Don Martín","Vyhlídka nad údolím Güímar a pobřežím.",28.3080,-16.4250],
+  ["abades","e","p","Playa de Abades","Klidná pláž, poblíž opuštěná stará leprosárie.",28.1420,-16.4390],
+  ["medano","e","p","El Médano","Pláž s pískem a větrem, oblíbená u kiteboardistů.",28.0460,-16.5340],
+  ["mroja","e","t","Montaña Roja","Krátký výstup na červenou sopku mezi dvěma plážemi, asi 1 h. Bez omezení. Ochránci přírody si stěžují na sešlapané okolí, držet se značené cesty.",28.033,-16.552],
+  ["tejita","e","p","Playa de La Tejita","Dlouhá přírodní pláž s pískem pod Montaña Roja.",28.0360,-16.5600],
+  ["abrigos","e","j","Los Abrigos","Malý přístav s rybími restauracemi.",28.0260,-16.5940],
+  ["rasca","e","t","Malpaís de Rasca","Pobřežní stezka lávou k majáku Rasca, asi 2 h.",28.0000,-16.6900],
+  ["aloe","e","z","Finca Canarias Aloe Vera u Güímaru","Druhá farma stejné firmy jako v Aroně. Výklad o pěstování, ochutnávka čerstvého listu, obchod. Stavějí tu okružní výlety. Přesnou adresu ani otevírací dobu zdroje neuvádějí.",null,null],
+  ["ponorka","e","z","Ponorka Submarine Safaris","Opravdová ponorka z přístavu Marina San Miguel, asi 50 minut pod vodou. Dospělý kolem 57–61 €, dítě 35 €. Odjezdy v 11, 12 a 14 h.",28.022,-16.612,"rezervace"],
+  ["carreton","e","z","Finca El Carretón, Arafo","Eko farma s kanárskými domácími zvířaty a restaurací, Camino El Taro. Podle recenze 9 € za dítě. Aktuální ceny na fincaelcarreton.com.",28.34,-16.42],
+
+  ["infierno","s","t","Barranco del Infierno","Soutěska nad Adeje k vodopádu, 6,5 km, asi 3 h tam a zpět. Rezervace na barrancodelinfierno.es je povinná, pouští 20 lidí za půl hodiny. Dospělý 16 €.",28.13,-16.72,"rezervace"],
+  ["conde","s","t","Roque del Conde","Výstup na stolovou horu nad jihem, asi 3 až 4 h tam a zpět.",28.1080,-16.6970],
+  ["guaza","s","t","Montaña de Guaza","Výstup nad Los Cristianos s výhledem na pobřeží, asi 2 h.",28.0430,-16.7000],
+  ["diegohdz","s","p","Playa Diego Hernández","Divoká pláž bez služeb, pěšky 15 až 30 minut z La Caleta. Při přílivu voda zalije celý písek, jít za odlivu. Chodí sem i nudisté.",28.112,-16.763],
+  ["puertito","s","p","El Puertito de Adeje","Malá zátoka na šnorchlování, často tu bývají želvy. Hned vedle se staví resort Cuna del Alma, část stavby soud v dubnu 2026 zastavil. Jak je teď pláž přístupná, jsem nenašla.",28.122,-16.776,"ověřit"],
+  ["duque","s","p","Playa del Duque","Upravená pláž se světlým pískem v Costa Adeje.",28.0940,-16.7440],
+  ["vistas","s","p","Playa de las Vistas","Velká klidná pláž v Los Cristianos.",28.0480,-16.7170],
+  ["siam","s","z","Siam Park","Aquapark v thajském stylu s velkým vlnovým bazénem. Dospělý od 44 €.",28.073,-16.726],
+  ["gigantes","s","m","Útesy Los Gigantes","Útesy stovky metrů vysoké přímo nad mořem, městečko a přístav.",28.2470,-16.8450],
+  ["arena","s","p","Playa de la Arena","Černá pláž v Puerto de Santiago, výhled na útesy.",28.2290,-16.8420],
+  ["guios","s","p","Playa Los Guíos","Malá černá pláž přímo pod útesy Los Gigantes. Byla zavřená kvůli zabezpečení útesu a částečně znovu otevřená, zpráva ale nemá datum.",28.253,-16.84,"ověřit"],
+  ["cangrejo","s","p","Charco de Isla Cangrejo","Lávový mořský bazén v Puerto de Santiago.",28.2380,-16.8440],
+  ["sanjuan","s","m","Playa San Juan","Rybářské městečko na západě, promenáda, klid.",28.1800,-16.8140],
+  ["ifonche","s","t","Ifonche – Roque de los Brezos","Stezka s výhledem na jih ostrova, asi 2 h.",28.1380,-16.6920],
+  ["lod","s","z","Lodí za delfíny a kulohlavci","U jihozápadního pobřeží žijí celý rok. Dvouhodinová plavba z Los Gigantes nebo Puerto Colón stojí kolem 30 € za dospělého.",null,null],
+  ["paragliding","s","z","Paragliding nad jihem","Tandemový let z hor nad Adeje, přistání u pláže. 20–25 minut, z Ifonche (1 000 m) kolem 120 €, z Taucha (800 m) 90 €. Odkud se letí, rozhoduje počasí.",null,null],
+  ["snorchl","s","z","Kajak a šnorchlování se želvami","S průvodcem, asi 2 h. Výpravy jezdí z Los Cristianos.",null,null],
+  ["rytiri","s","z","Rytířská show v Castillo San Miguel","Středověká večeře na hradě, rytířský turnaj na koních, sokol, polykači ohně. Asi 2 h. Od 52 € za dospělého, s odvozem z hotelu kolem 60 €.",28.045,-16.615,"rezervace"],
+  ["aqualand","s","z","Aqualand","Druhý velký aquapark, v Costa Adeje. Tobogány a show s delfíny denně v 15:30. Otevřeno 10–17 h, dospělý kolem 36 €.",28.086,-16.727],
+  ["bananjih","s","z","Finca Las Margaritas","Banánová plantáž v Guaze u Las Galletas, blízko Los Cristianos. Prohlídka na vlastní pěst, ochutnávka bývá kolem 10:15.",28.02,-16.662],
+  ["jungle","s","z","Jungle Park","Zoo a botanický park v kopcích asi 3 km nad Los Cristianos: kolem 500 zvířat, tygři, krokodýli, show s dravci. Denně 10–17:30.",28.076,-16.69],
+  ["monkey","s","z","Monkey Park","Malá zoo a záchranná stanice pro ohrožené opice, Camino Moreque u Los Cristianos. Denně 9:30–16 h, dospělý 10 €, dítě 5–12 let 5 €.",28.043,-16.667],
+  ["camel","s","z","Camel Park","Velbloudí farma v La Camella, 10 minut od Los Cristianos. Projížďka asi 20 minut, dospělý od 18 €, dítě od 9 €.",28.083,-16.665],
+  ["karting","s","z","Motokáry","Karting Club Tenerife, dráha 1 250 m. Děti řídí samy od 6 let, pro menší je dvoumístná motokára s dospělým. Od 10 €, z hotelů jezdí autobus zdarma.",28.062,-16.672],
+  ["surf","s","z","Kurz surfování","Školy surfu v Playa de las Américas. Skupinová lekce pro začátečníky 2 h stojí 35 až 55 €, vybavení v ceně.",28.06,-16.733],
+  ["aloe1","s","z","Finca Canarias Aloe Vera","Aloe farma na silnici TF-51 pod Aronou, kousek od Los Cristianos. 7 000 rostlin, prohlídka s výkladem a obchod. Otevírací dobu ani cenu žádný zdroj neuvádí.",28.066,-16.7],
+  ["aloe2","s","z","Aloe Park","Aloe farma s hospodářskými zvířaty a ochutnávkou, Camino Bananera 16 v Aroně. Vstup placený. Podle jednoho zdroje má v sobotu a neděli zavřeno.",28.06,-16.65],
+  ["montesdeoca","s","j","Quesería Montesdeoca","Kozí farma a sýrárna v Adeje s více než tisícem koz. Prohlídka 60 minut s ochutnávkou sýrů, 28 €.",null,null],
+  ["ole","s","z","Olé Flamenco Show","Flamenco v Costa Adeje, začátek ve 21 h, asi 2,5 h.",28.093,-16.74],
+  ["scandal","s","z","Scandal Dinner Show","Večeře s kabaretní show v hotelu GF Victoria v Costa Adeje. Hraje se v sobotu večer, 94 až 114 €. Jen pro dospělé, od 16 let.",null,null,"rezervace"],
+  ["kanoning","s","z","Kaňoning","Půldenní sestup soutěskou s průvodcem, slaňování. 5 až 6 h.",null,null],
+  ["kone","s","z","Projížďka na koni","Hodinová vyjížďka na jihu s výhledem na sopky a moře.",null,null],
+  ["skutr","s","z","Vodní skútr","Jízda s průvodcem z přístavu Puerto Colón v Costa Adeje, bez průkazu. Hodina pro jednoho kolem 70–80 €, dvě hodiny ve dvou kolem 200 €.",null,null],
+  ["potapeni","s","z","Potápění pro začátečníky","Zkušební ponor nebo kurz PADI s instruktorem.",null,null],
+
+  ["papas","x","j","Papas arrugadas s mojo","Malé brambory vařené v osolené vodě, vrásčitá slupka, červená a zelená omáčka.",null,null],
+  ["barraquito","x","j","Barraquito","Vrstvená káva s kondenzovaným mlékem a likérem.",null,null],
+  ["queso","x","j","Grilovaný kozí sýr s mojo","Queso asado, místní kozí sýr.",null,null],
+  ["vieja","x","j","Vieja a čerstvé ryby","Vieja je místní papouščí ryba. Dát si ji v rybí restauraci u přístavu.",null,null],
+  ["trh","x","j","Farmářský trh Mercadillo del Agricultor","O víkendech v mnoha městech, třeba Tacoronte nebo La Laguna: ovoce, sýry, víno.",null,null],
+];
+
+// odkazy: hledaný výraz (jinak název + Tenerife), místa bez mapy, stránka s podrobnostmi
+const Q = {"lanovka": "Teleférico del Teide", "vrchol": "Pico del Teide cumbre Telesforo Bravo", "mblanca": "Montaña Blanca Teide sendero", "minas": "Minas de San José Teide", "lunar": "Paisaje Lunar Vilaflor", "portillo": "El Portillo Teide centro de visitantes", "izana": "Observatorio del Teide Izaña", "hvezdy": "Teide sunset stargazing", "forestal": "Forestal Park Tenerife", "ctyrkolky": "quad tour Teide Tenerife", "botanico": "Jardín Botánico Puerto de la Cruz", "ancon": "Playa de Los Patos La Orotava", "guachinche": "guachinche Tenerife", "casavino": "Casa del Vino El Sauzal", "banansever": "Carretera El Rincón 71 La Orotava finca plátanos", "med": "Casa de la Miel El Sauzal", "gofio": "Molino de gofio La Orotava", "koberce": "alfombras Corpus Christi La Orotava", "casaabaco": "Casa Ábaco Puerto de la Cruz flamenco", "monje": "Bodegas Monje El Sauzal", "caleton": "El Caletón Garachico", "drago": "Drago Milenario Icod de los Vinos", "cuevaviento": "Cueva del Viento Icod", "masca": "Masca Tenerife", "barrancomasca": "Barranco de Masca", "palmar": "El Palmar Buenavista del Norte Tenerife", "motyli": "Mariposario del Drago Icod", "casaplatano": "Casa del Plátano Icod de los Vinos", "bananbuenavista": "banana farm Buenavista del Norte Tenerife", "africa": "Mercado Nuestra Señora de África Santa Cruz de Tenerife", "muna": "MUNA Museo de Naturaleza y Arqueología Santa Cruz de Tenerife", "palmetum": "Palmetum Santa Cruz de Tenerife", "sanandres": "San Andrés Tenerife", "hidalgochin": "Punta del Hidalgo Chinamada sendero", "faro": "Faro de Punta del Hidalgo", "bajamar": "Piscinas naturales Bajamar", "tamadite": "Playa de Tamadite Afur", "pijaral": "El Pijaral Anaga bosque encantado", "chamorga": "Chamorga Roque Bermejo", "cosmos": "Museo de la Ciencia y el Cosmos La Laguna", "karneval": "Carnaval Santa Cruz de Tenerife", "candelaria": "Basílica de Candelaria Tenerife", "piramides": "Pirámides de Güímar", "aloe": "Finca Canarias Aloe Vera Güímar", "ponorka": "Submarine Safaris Tenerife", "carreton": "Finca El Carretón Arafo", "gigantes": "Acantilados de Los Gigantes", "arena": "Playa de la Arena Puerto de Santiago", "sanjuan": "Playa San Juan Guía de Isora", "ifonche": "Ifonche Roque de los Brezos", "lod": "whale watching Tenerife pilot whales", "paragliding": "paragliding Tenerife Adeje", "snorchl": "kayak snorkel turtles Tenerife", "rytiri": "Castillo San Miguel Tenerife medieval show", "aqualand": "Aqualand Costa Adeje", "bananjih": "Finca Las Margaritas Tenerife", "jungle": "Jungle Park Tenerife", "monkey": "Monkey Park Tenerife", "camel": "Camel Park Tenerife", "karting": "Karting Club Tenerife", "surf": "surf school Playa de las Américas", "aloe1": "Finca Canarias Aloe Vera Arona Tenerife", "aloe2": "Aloe Park Tenerife", "montesdeoca": "Quesería Montesdeoca Adeje", "ole": "Olé Flamenco Show Tenerife", "scandal": "Scandal Dinner Show Tenerife", "kanoning": "canyoning Tenerife", "kone": "horse riding Tenerife", "skutr": "jet ski Tenerife", "potapeni": "scuba diving Tenerife", "papas": "papas arrugadas mojo", "barraquito": "barraquito", "queso": "queso asado con mojo canario", "vieja": "vieja pescado canario", "trh": "Mercadillo del Agricultor Tacoronte"};
+const NOMAP = new Set(["hvezdy", "ctyrkolky", "guachinche", "koberce", "karneval", "lod", "paragliding", "snorchl", "kanoning", "kone", "skutr", "potapeni", "papas", "barraquito", "queso", "vieja", "bananbuenavista"]);
+const WEB = {"lanovka": "https://www.volcanoteide.com/en/prices-and-opening-times", "vrchol": "https://www.tenerifeon.es/", "mblanca": "https://www.tenerifeon.es/", "hvezdy": "https://volcanoteide.com/en/volcano_teide/teide_cable_car/sunset_tour", "forestal": "https://www.taquilla.com/entradas/forestal-park", "loro": "https://www.ticketlens.com/es/p667238/tenerife/loro-parque", "jardin": "https://diariodeavisos.elespanol.com/2026/10/playa-jardin-reabre-bano-cuarto-cierre-2026/", "ancon": "https://diariodeavisos.elespanol.com/2026/06/playa-de-los-patos-cerrada-tercer-verano/", "banansever": "https://www.civitatis.com/mx/la-orotava/visita-finca-platanos-la-orotava/", "casaabaco": "https://experiencias.sercotelhoteles.com/uk/tenerife/flamenco-show-at-casa-abaco-46-432925", "monje": "https://rumbo.musement.com/es/tenerife/bodegas-monje-visita-y-cata-1-254354", "maranuela": "https://www.winedering.com/finca-maranuela-wine-coffee-and-farming-memory-in-the-north-of-tenerife_d10059_travel", "barrancomasca": "https://santiagodelteide.com/como-visitar-masca/", "teno": "https://diariodeavisos.elespanol.com/2026/10/desprendimiento-rocas-carretera-punta-teno-tenerife/", "motyli": "https://www.tripadvisor.com/Attraction_Review-g675094-d2590305-Reviews-Mariposario_del_Drago-Icod_de_los_Vinos_Tenerife_Canary_Islands.html", "casaplatano": "https://www.musement.com/it/tenerife/casa-del-platano-banana-experience-1-383891/", "bananbuenavista": "https://civitatis.com/en/buenavista-del-norte/banana-farm-free-tour", "ponorka": "https://capturetheatlas.com/tenerife-submarine/", "carreton": "https://www.fincaelcarreton.com/", "infierno": "https://barrancodelinfierno.es/", "siam": "https://www.ticketlens.com/es/p687502/tenerife/siam-park", "rytiri": "https://civitatis.com/en/san-miguel-de-abona/medieval-show-dinner-castle", "aqualand": "https://www.civitatis.com/en/costa-adeje/aqualand-costa-adeje-ticket", "jungle": "https://www.teneriffa-news.com/en/amusement-parks-on-tenerife/parque-las-quilas-jungle-park_1464893.html", "monkey": "https://www.monkeypark.com/en/?p=1300", "camel": "https://www.yumping.com/en/camel-riding/tenerife-camel-park--e19628396", "aloe1": "https://wanderlog.com/place/details/7920366", "aloe2": "https://www.musement.com/uk/tenerife/aloe-park-tenerife-1-186815", "montesdeoca": "https://www.webtenerife.co.uk/what-see/other-attractions/queseria-montesdeoca/", "ole": "https://barcelo.com/guia-turismo/en/spain/tenerife/experiences/767454", "roques": "https://lamaletainquieta.com/roques-de-garcia/", "izana": "https://www.spain.info/es/actividades/visita-observatorio-teide/", "lunar": "https://lamaletainquieta.com/paisaje-lunar-tenerife/", "cuevaviento": "https://cuevadelviento.net/en/", "drago": "https://lamaletainquieta.com/drago-milenario/", "masca": "https://diariodeavisos.elespanol.com/2026/08/restricciones-masca-disparan-pasajeros-guagua-linea-355/", "africa": "https://www.webtenerife.co.uk/what-to-do/leisure/shopping/markets/", "muna": "https://www.webtenerife.co.uk/what-see/museums/muna-museo-naturaleza-arqueologia", "palmetum": "https://www.civitatis.com/es/santa-cruz-de-tenerife/entrada-palmetum/", "benijo": "https://diariodeavisos.elespanol.com/2026/09/playa-de-benijo-obras-santa-cruz/", "pijaral": "https://tenerifeon.es/en/protected-natural-areas/en-reservas-naturales-integrales/reserva-natural-integral-de-pijaral", "chamorga": "https://www.alltrails.com/en-gb/trail/spain/tenerife/chamorga-roque-bermejo", "karneval": "https://diariodeavisos.elespanol.com/2026/03/oficial-santa-cruz-retrasa-dos-semanas-carnaval-2027/", "piramides": "https://piramidesdeguimar.es/en", "puertito": "https://www.soldelsurtenerife.com/articulo/adeje2/justicia-paraliza-parte-obras-polemico-proyecto-turistico-cuna-alma/20260409200117104780.html", "guios": "https://www.canarianweekly.com/posts/Los-Guios-Beach-reopens-after-closure-for-essential-safety-work", "lod": "https://www.nattivus.com/en/los-gigantes/whale-watching-los-gigantes", "karting": "https://www.webtenerife.co.uk/what-to-do/leisure/parks/karting-club-tenerife.htm", "scandal": "https://www.webtenerife.co.uk/events/2026/10/scandal-dinner-show-gf-victoria/", "martianez": "https://www.nomadotravel.app/es/attractions/lago-martianez", "koberce": "https://www.webtenerife.co.uk/what-to-do/culture/traditions/alfombras-del-corpus/"};
+const query = (id, name) => Q[id] || name.replace(/[–(),]/g, " ").replace(/\s+/g, " ").trim() + " Tenerife";
+
+// projekce
+const B = { latMin: 27.975, latMax: 28.600, lonMin: -16.945, lonMax: -16.100 };
+const W = 640, H = 540;
+const kx = Math.cos(28.3 * Math.PI / 180);
+const s = Math.min(W / ((B.lonMax - B.lonMin) * kx), H / (B.latMax - B.latMin));
+const offX = (W - (B.lonMax - B.lonMin) * kx * s) / 2, offY = (H - (B.latMax - B.latMin) * s) / 2;
+const px = (lat, lon) => [offX + (lon - B.lonMin) * kx * s, offY + (B.latMax - lat) * s];
+
+// hrubý obrys ostrova (schematicky), po směru hodin od Punta de Teno
+const COAST = [[28.342,-16.925],[28.372,-16.865],[28.380,-16.800],[28.378,-16.765],[28.381,-16.725],[28.390,-16.665],[28.397,-16.640],[28.405,-16.600],[28.418,-16.552],[28.420,-16.510],[28.418,-16.480],[28.432,-16.455],[28.480,-16.430],[28.505,-16.405],[28.555,-16.350],[28.580,-16.322],[28.575,-16.260],[28.572,-16.210],[28.577,-16.185],[28.590,-16.130],[28.572,-16.118],[28.530,-16.132],[28.505,-16.188],[28.470,-16.240],[28.440,-16.270],[28.400,-16.330],[28.355,-16.367],[28.300,-16.372],[28.230,-16.410],[28.155,-16.428],[28.140,-16.438],[28.090,-16.490],[28.045,-16.532],[28.025,-16.590],[27.995,-16.692],[28.045,-16.722],[28.060,-16.735],[28.090,-16.746],[28.100,-16.768],[28.125,-16.785],[28.180,-16.818],[28.230,-16.846],[28.252,-16.845],[28.292,-16.862],[28.320,-16.900]];
+const TEIDE = [28.2723, -16.6424];
+
+const NS = "http://www.w3.org/2000/svg";
+const el = (n, a = {}) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+const svg = document.getElementById("map");
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+
+// ---- sdílené hlasy ----
+// Hlasy leží v textdb.online, jednoduchém veřejném úložišti textu podle klíče.
+// ROOT       { lide: [{ id, jmeno, od, key }], seen: "<klíč>" }
+// <key>      hlasy jedné osoby: { <idMista>: "chci" | "mozna" | "ne" | "" }
+// <seen>     společné „Byli jsme“: { <idMista>: true | false }
+const STORE = "https://textdb.online/";
+const ROOT = "tnrf-m4dpg49praorr9ild9j27en0hghw";
+const VOTES = [["chci", "Chci"], ["mozna", "Možná"], ["ne", "Ne"]];
+let index = { lide: [], seen: "" };
+const docs = {}, pend = {}, fly = {}, busy = {}, timers = {};   // vše podle klíče úložiště
+let people = [];           // index.lide seřazené
+let me = null;             // id osoby vybrané na tomhle zařízení
+let filter = "all", kind = "all";
+let shown = "";            // otisk naposledy vykresleného stavu
+
+try { me = localStorage.getItem("tenerife-kdo") || null; } catch {}
+try {
+  const c = JSON.parse(localStorage.getItem("tenerife-web") || "null");
+  if (c && c.index && Array.isArray(c.index.lide)) { index = c.index; Object.assign(docs, c.docs || {}); Object.assign(pend, c.pend || {}); }
+} catch {}
+
+const statusEl = document.getElementById("status");
+const say = (t) => { statusEl.textContent = t; };
+const val = (key, id) => pend[key] && id in pend[key] ? pend[key][id] : fly[key] && id in fly[key] ? fly[key][id] : docs[key]?.[id];
+const keyOf = (pid) => people.find((p) => p.id === pid)?.key || "";
+const voteOf = (pid, id) => { const v = val(keyOf(pid), id); return v === "chci" || v === "mozna" || v === "ne" ? v : null; };
+const seen = (id) => !!index.seen && val(index.seen, id) === true;
+const nameOf = (pid) => people.find((p) => p.id === pid)?.jmeno || "";
+const newKey = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
+
+function setIndex(idx) {
+  const lide = (Array.isArray(idx?.lide) ? idx.lide : []).filter((p) => p && typeof p.id === "string" && typeof p.key === "string" && /^[0-9a-zA-Z_-]{6,60}$/.test(p.key))
+    .map((p) => ({ id: p.id, key: p.key, jmeno: String(p.jmeno || "").slice(0, 20), od: String(p.od || "") })).filter((p) => p.jmeno);
+  index = { lide, seen: typeof idx?.seen === "string" ? idx.seen : "" };
+  people = [...lide].sort((a, b) => a.od.localeCompare(b.od) || a.jmeno.localeCompare(b.jmeno, "cs"));
+  if (me && !people.some((p) => p.id === me)) me = null;
+}
+setIndex(index);
+
+function cache() { try { localStorage.setItem("tenerife-web", JSON.stringify({ index, docs, pend: Object.fromEntries(Object.keys(pend).map((k) => [k, { ...(fly[k] || {}), ...pend[k] }])) })); } catch {} }
+
+async function read(key) {
+  const r = await fetch(STORE + key, { cache: "no-store" });
+  if (!r.ok) throw new Error("čtení " + r.status);
+  const t = (await r.text()).trim();
+  if (!t) return {};
+  const o = JSON.parse(t);
+  if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("nečekaný obsah");
+  return o;
+}
+async function write(key, obj) {
+  const r = await fetch(STORE + "update", { method: "POST", body: new URLSearchParams({ key, value: JSON.stringify(obj) }) });
+  const j = await r.json();
+  if (!r.ok || j.status !== 1) throw new Error("zápis odmítnut");
+}
+
+// kdo co chce u jednoho místa
+function tallyOf(id) {
+  const t = { chci: [], mozna: [], ne: [] };
+  for (const p of people) { const v = voteOf(p.id, id); if (t[v]) t[v].push(p.jmeno); }
+  return t;
+}
+
+const legend = document.getElementById("legend");
+for (const key of ["t", "n", "nw", "ne", "e", "s"]) {
+  const sp = document.createElement("span"); const d = document.createElement("i"); d.className = "dot"; d.style.background = `var(${AREAS[key].c})`;
+  sp.append(d, AREAS[key].name.split(":")[0]); legend.append(sp);
+}
+
+function drawMap() {
+  svg.textContent = "";
+  svg.appendChild(el("rect", { x: 0, y: 0, width: W, height: H, fill: css("--water") }));
+  svg.appendChild(el("polygon", { points: COAST.map(([a, b]) => px(a, b).join(",")).join(" "), fill: css("--land"), stroke: css("--line"), "stroke-width": 1.5 }));
+  const lbl = (t, lat, lon) => { const [x, y] = px(lat, lon); const tx = el("text", { x, y, "text-anchor": "middle", fill: css("--muted"), "font-size": 12, "font-style": "italic", "font-family": "var(--font-body)" }); tx.textContent = t; svg.appendChild(tx); };
+  lbl("Atlantský oceán", 28.540, -16.640);
+  lbl("La Gomera ↙", 28.040, -16.880);
+  const [tx, ty] = px(...TEIDE);
+  svg.appendChild(el("path", { d: `M ${tx} ${ty - 9} L ${tx + 8} ${ty + 5} L ${tx - 8} ${ty + 5} Z`, fill: css("--fg") }));
+  const tt = el("text", { x: tx, y: ty - 13, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: css("--fg"), "paint-order": "stroke", stroke: css("--land"), "stroke-width": 3 });
+  tt.textContent = "Teide"; svg.appendChild(tt);
+  const labelFrom = people.length > 1 ? 2 : 1;
+  for (const [id, area, k, name, , lat, lon] of PLACES) {
+    if (lat == null || (kind !== "all" && k !== kind)) continue;
+    const t = tallyOf(id), n = t.chci.length;
+    if (!n && !t.mozna.length && t.ne.length) continue;
+    const [x, y] = px(lat, lon);
+    const c = css(AREAS[area].c), r = n ? Math.min(5 + n * 1.2, 10) : 5;
+    const p = el("g", { class: "pin", id: "pin-" + id, tabindex: 0, role: "button", "aria-label": n ? `${name}, chce ${n}` : name });
+    p.appendChild(el("circle", { class: "hit", cx: x, cy: y, r: 11 }));
+    p.appendChild(el("circle", { cx: x, cy: y, r, fill: n ? c : css("--land"), stroke: c, "stroke-width": 2.2 }));
+    if (!n && t.mozna.length) p.appendChild(el("path", { d: `M ${x} ${y - r} A ${r} ${r} 0 0 1 ${x} ${y + r} Z`, fill: c }));
+    if (n >= labelFrom) { const tx2 = el("text", { x: x + r + 3, y: y + 4 }); tx2.textContent = name.split(/ [–,(]/)[0] + (people.length > 1 ? ` ${n}×` : ""); p.appendChild(tx2); }
+    const go = () => focusItem(id);
+    p.addEventListener("click", go);
+    p.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    svg.appendChild(p);
+  }
+}
+
+function focusItem(id) {
+  if (!document.getElementById("it-" + id)) setFilter("all");
+  const it = document.getElementById("it-" + id);
+  if (!it) return;
+  it.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  it.classList.add("flash"); setTimeout(() => it.classList.remove("flash"), 1400);
+}
+
+function matches(p) {
+  const id = p[0];
+  if (kind !== "all" && p[2] !== kind) return false;
+  if (filter === "todo") return !!me && !voteOf(me, id);
+  if (filter === "mine") return !!me && voteOf(me, id) === "chci";
+  if (filter === "top") { const t = tallyOf(id); return t.chci.length + t.mozna.length > 0; }
+  if (filter === "videli") return seen(id);
+  if (filter === "new") return !seen(id);
+  return true;
+}
+
+function itemNode(place, withScore) {
+  const [id, area, k, name, what, , , tag] = place;
+  const t = tallyOf(id);
+  const it = document.createElement("div"); it.className = "item"; it.id = "it-" + id;
+  const meta = document.createElement("div"); meta.className = "meta";
+  const n = document.createElement("div"); n.className = "name";
+  if (withScore) { const sc = document.createElement("span"); sc.className = "score" + (t.chci.length ? "" : " zero"); sc.textContent = t.chci.length; sc.title = "Kolik lidí chce"; n.append(sc); }
+  const kd = document.createElement("span"); kd.className = "kind"; kd.textContent = KINDS[k];
+  n.append(kd, name);
+  if (tag) { const tg = document.createElement("span"); tg.className = "tag"; tg.textContent = "  · " + tag; n.append(tg); }
+  const w = document.createElement("div"); w.className = "what"; w.textContent = what;
+  const links = document.createElement("div"); links.className = "links";
+  const q = encodeURIComponent(query(id, name));
+  const link = (label, href) => { const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener"; a.textContent = label; links.append(a); };
+  link("Fotky", "https://www.google.com/search?tbm=isch&q=" + q);
+  if (!NOMAP.has(id)) link("Mapa", "https://www.google.com/maps/search/?api=1&query=" + q);
+  if (WEB[id]) link("Víc info", WEB[id]);
+  meta.append(n, w, links);
+  if (t.chci.length + t.mozna.length + t.ne.length) {
+    const whos = document.createElement("div"); whos.className = "whos";
+    for (const [v, cls, word] of [["chci", "yes", "chce"], ["mozna", "maybe", "možná"], ["ne", "no", "nechce"]])
+      for (const jm of t[v]) { const c = document.createElement("span"); c.className = "who " + cls; c.textContent = jm; c.title = `${jm}: ${word}`; whos.append(c); }
+    meta.append(whos);
+  }
+  const seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role", "group");
+  seg.setAttribute("aria-label", me ? `Hlas pro ${name} (${nameOf(me)})` : "Hlas pro " + name);
+  const mine = me ? voteOf(me, id) : null;
+  for (const [v, label] of VOTES) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.id = `b-${id}-${v}`;
+    b.textContent = label; b.setAttribute("aria-pressed", String(mine === v));
+    b.addEventListener("click", () => vote(id, mine === v ? "" : v));
+    seg.append(b);
+  }
+  const sb = document.createElement("button"); sb.type = "button"; sb.className = "seenbtn"; sb.id = `b-${id}-videli`;
+  sb.textContent = seen(id) ? "✓ Byli jsme" : "Byli jsme"; sb.setAttribute("aria-pressed", String(seen(id)));
+  sb.addEventListener("click", () => toggleSeen(id));
+  const ctl = document.createElement("div"); ctl.className = "ctl"; ctl.append(sb, seg);
+  it.append(meta, ctl);
+  return it;
+}
+
+function renderList() {
+  const list = document.getElementById("list");
+  list.textContent = "";
+  const empty = (text) => { const p = document.createElement("p"); p.className = "hint"; p.style.color = "var(--muted)"; p.textContent = text; list.append(p); };
+  if ((filter === "todo" || filter === "mine") && !me) { empty("Nejdřív nahoře vyber svoje jméno."); return; }
+  if (filter === "top") {
+    // žebříček: nejvíc Chci, pak nejvíc Možná, pak nejmíň Ne
+    const rows = PLACES.filter(matches).map((p) => [p, tallyOf(p[0])])
+      .sort((a, b) => b[1].chci.length - a[1].chci.length || b[1].mozna.length - a[1].mozna.length || a[1].ne.length - b[1].ne.length);
+    if (!rows.length) { empty("Zatím nikdo nehlasoval."); return; }
+    const sec = document.createElement("section"); sec.className = "area";
+    const hint = document.createElement("p"); hint.className = "hint"; hint.textContent = "Seřazeno podle toho, kolik lidí chce. Číslo v kolečku je počet hlasů Chci.";
+    sec.append(hint);
+    for (const [p] of rows) sec.append(itemNode(p, true));
+    list.append(sec);
+    return;
+  }
+  for (const key of Object.keys(AREAS)) {
+    const items = PLACES.filter((p) => p[1] === key && matches(p));
+    if (!items.length) continue;
+    const sec = document.createElement("section"); sec.className = "area";
+    const h = document.createElement("h2");
+    const d = document.createElement("i"); d.className = "dot"; d.style.background = `var(${AREAS[key].c})`;
+    h.append(d, AREAS[key].name);
+    const hint = document.createElement("p"); hint.className = "hint"; hint.textContent = AREAS[key].hint;
+    sec.append(h, hint);
+    for (const p of items) sec.append(itemNode(p, false));
+    list.append(sec);
+  }
+  if (!list.children.length) empty(filter === "todo" ? "Hotovo, ohodnotil(a) jsi všechno." : "Tady zatím nic není.");
+}
+
+function renderPeople() {
+  const box = document.getElementById("people"); box.textContent = "";
+  for (const p of people) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "person"; b.id = "who-" + p.id;
+    b.textContent = p.jmeno; b.setAttribute("aria-pressed", String(me === p.id));
+    b.addEventListener("click", () => pick(me === p.id ? null : p.id));
+    box.append(b, " ");
+  }
+}
+
+function renderTally() {
+  const t = document.getElementById("tally"); t.textContent = "";
+  const chip = (text, color) => { const c = document.createElement("span"); c.className = "chip"; if (color) { const d = document.createElement("i"); d.className = "dot"; d.style.background = `var(${color})`; c.append(d); } c.append(text); t.append(c); };
+  if (me) {
+    const n = { chci: 0, mozna: 0, ne: 0 };
+    for (const [id] of PLACES) { const v = voteOf(me, id); if (v in n) n[v]++; }
+    chip(`${nameOf(me)}: Chci ${n.chci}`, "--yes"); chip(`Možná ${n.mozna}`, "--maybe"); chip(`Ne ${n.ne}`, "--no");
+    chip(`Zbývá ${PLACES.length - n.chci - n.mozna - n.ne}`, "--line");
+  }
+  let two = 0, was = 0;
+  for (const [id] of PLACES) { if (tallyOf(id).chci.length >= 2) two++; if (seen(id)) was++; }
+  if (people.length > 1) chip(`Chtějí aspoň dva: ${two}`);
+  chip(`Byli jsme: ${was}`, "--seen");
+}
+
+let renderAll = function () { renderPeople(); renderTally(); renderList(); drawMap(); };
+
+function setFilter(f) {
+  filter = f;
+  document.querySelectorAll(".filters button[data-f]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === f)));
+  renderList();
+}
+function setKind(k) {
+  kind = k;
+  document.querySelectorAll(".filters button[data-k]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k)));
+  renderList(); drawMap();
+}
+document.querySelectorAll(".filters button[data-f]").forEach((b) => b.addEventListener("click", () => setFilter(b.dataset.f)));
+document.querySelectorAll(".filters button[data-k]").forEach((b) => b.addEventListener("click", () => setKind(b.dataset.k)));
+
+function pick(pid) {
+  me = pid;
+  try { if (pid) localStorage.setItem("tenerife-kdo", pid); else localStorage.removeItem("tenerife-kdo"); } catch {}
+  say(pid ? `Hlasuje ${nameOf(pid)}.` : "Vyber nahoře svoje jméno.");
+  renderAll();
+}
+
+const whobar = document.getElementById("whobar");
+function needName() {
+  say("Nejdřív nahoře vyber svoje jméno.");
+  whobar.classList.add("flash"); setTimeout(() => whobar.classList.remove("flash"), 1400);
+  whobar.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+}
+
+// zápis: nejdřív načíst, co je uložené, přidat svoje změny a uložit celé
+async function flush(key) {
+  if (busy[key] || !pend[key]) return;
+  busy[key] = true; say("Ukládám…");
+  try {
+    while (pend[key]) {
+      const patch = fly[key] = pend[key]; delete pend[key];
+      let remote = {};
+      try { remote = await read(key); } catch {}
+      const next = { ...(docs[key] || {}), ...remote, ...patch };
+      try { await write(key, next); }
+      catch (e) { pend[key] = { ...patch, ...(pend[key] || {}) }; delete fly[key]; throw e; }
+      docs[key] = next; delete fly[key];
+    }
+    say("Uloženo.");
+  } catch {
+    say("Teď se nepodařilo uložit. Hlasy zůstávají v tomhle zařízení a zkusím to znovu.");
+  }
+  busy[key] = false; cache();
+}
+// víc klepnutí po sobě se uloží najednou
+function schedule(key, idle) {
+  const t = timers[key] || (timers[key] = {});
+  clearTimeout(t.idle); t.idle = setTimeout(() => fire(key), idle);
+  if (!t.max) t.max = setTimeout(() => fire(key), 12000);
+}
+function fire(key) { const t = timers[key]; if (t) { clearTimeout(t.idle); clearTimeout(t.max); delete timers[key]; } flush(key); }
+function change(key, id, v, idle) {
+  pend[key] = { ...(pend[key] || {}), [id]: v };
+  cache(); renderAll(); say("Ukládám…"); schedule(key, idle);
+}
+function vote(id, v) {
+  if (!me) { needName(); return; }
+  change(keyOf(me), id, v, 2500);
+}
+function toggleSeen(id) {
+  if (!index.seen) { say("Ještě načítám, zkus to za chvilku."); return; }
+  change(index.seen, id, !seen(id), 800);
+}
+// při zavření stránky poslat, co ještě čeká
+function flushNow() {
+  for (const key of Object.keys(pend)) {
+    if (busy[key]) continue;
+    const t = timers[key]; if (t) { clearTimeout(t.idle); clearTimeout(t.max); delete timers[key]; }
+    try { navigator.sendBeacon(STORE + "update", new URLSearchParams({ key, value: JSON.stringify({ ...(docs[key] || {}), ...pend[key] }) })); } catch {}
+  }
+}
+addEventListener("pagehide", flushNow);
+
+// přidání jména
+const addbtn = document.getElementById("addbtn"), addform = document.getElementById("addform"), newname = document.getElementById("newname");
+addbtn.addEventListener("click", () => { addform.hidden = !addform.hidden; if (!addform.hidden) newname.focus(); });
+addform.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const jmeno = newname.value.replace(/\s+/g, " ").trim().slice(0, 20);
+  if (!jmeno) { say("Napiš jméno."); return; }
+  const same = (list) => list.find((p) => p.jmeno.toLocaleLowerCase("cs") === jmeno.toLocaleLowerCase("cs"));
+  if (same(people)) { newname.value = ""; addform.hidden = true; pick(same(people).id); return; }
+  say("Přidávám…");
+  try {
+    const idx = await read(ROOT);
+    if (!Array.isArray(idx.lide) || !idx.seen) throw new Error("seznam jmen se nenačetl");
+    let p = same(idx.lide.filter((x) => x && typeof x.jmeno === "string"));
+    if (!p) { p = { id: "p" + newKey(6), jmeno, od: new Date().toISOString(), key: "tnrf-" + newKey(26) }; idx.lide.push(p); await write(ROOT, idx); }
+    setIndex(idx); cache();
+    newname.value = ""; addform.hidden = true;
+    pick(p.id);
+  } catch { say("Jméno se nepodařilo přidat, zkus to za chvilku znovu."); }
+});
+
+function renderIfChanged() {
+  const sig = JSON.stringify([index, docs, pend, fly, me]);
+  if (sig !== shown) { shown = sig; renderAll(); }
+}
+const _renderAll = renderAll;
+renderAll = function () { shown = JSON.stringify([index, docs, pend, fly, me]); _renderAll(); };
+
+// načtení a pravidelné obnovení
+const syncedEl = document.getElementById("synced");
+let syncing = false, failed = 0;
+async function sync() {
+  if (syncing || document.hidden) return;
+  syncing = true;
+  try {
+    const idx = await read(ROOT);
+    if (Array.isArray(idx.lide) && idx.lide.length) setIndex(idx);
+    const keys = [index.seen, ...index.lide.map((p) => p.key)].filter(Boolean);
+    await Promise.all(keys.map(async (k) => {
+      try { const r = await read(k); if (!busy[k] && (Object.keys(r).length || !docs[k])) docs[k] = r; } catch {}
+    }));
+    failed = 0;
+    syncedEl.textContent = "Naposledy načteno v " + new Date().toLocaleTimeString("cs", { hour: "2-digit", minute: "2-digit" }) + ".";
+    if (/^Načítám|^Nejde se připojit/.test(statusEl.textContent)) say(me && nameOf(me) ? `Hlasuje ${nameOf(me)}.` : "Vyber nahoře svoje jméno, nebo ho přidej.");
+    for (const k of Object.keys(pend)) if (!timers[k]) flush(k);
+    cache();
+  } catch {
+    if (++failed >= 2 || !people.length) say("Nejde se připojit k úložišti hlasů. Vidíš poslední známý stav, zkouším to dál.");
+  }
+  syncing = false;
+  renderIfChanged();
+}
+
+renderAll();
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", drawMap);
+sync();
+setInterval(sync, 20000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) flushNow(); else sync(); });
+</script>
+</body>
+</html>
