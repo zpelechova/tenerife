@@ -111,6 +111,7 @@ button:focus-visible, .pin:focus-visible { outline: 2px solid var(--accent); out
 .score { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 999px; background: var(--yes); color: var(--on); font-weight: 700; font-size: 13px; margin-right: 8px; vertical-align: 1px; font-variant-numeric: tabular-nums; }
 .score.zero { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 
+#hl text { font-family: var(--font-body); font-size: 13px; font-weight: 700; fill: var(--fg); paint-order: stroke; stroke: var(--land); stroke-width: 4px; }
 .foot { margin-top: 28px; font-size: 13px; color: var(--muted); max-width: 64ch; }
 </style>
 </head>
@@ -136,7 +137,7 @@ button:focus-visible, .pin:focus-visible { outline: 2px solid var(--accent); out
     <div class="mapbox">
       <svg id="map" viewBox="0 0 640 540" role="img" aria-label="Schematická mapa Tenerife s vyznačenými místy"></svg>
       <div class="legend" id="legend"></div>
-      <div class="note">Plná tečka = někdo chce, čím větší, tím víc lidí. Poloplná = zatím jen Možná. Prázdná = nikdo nehlasoval. Místa, kde všichni řekli Ne, na mapě nejsou. Trojúhelník = vrchol Teide. Obrys ostrova i polohy jsou přibližné. Klepnutím na tečku najdeš místo v seznamu.</div>
+      <div class="note">Plná tečka = někdo chce, čím větší, tím víc lidí. Poloplná = zatím jen Možná. Prázdná = nikdo nehlasoval. Místa, kde všichni řekli Ne, na mapě nejsou. Trojúhelník = vrchol Teide. Obrys ostrova i polohy jsou přibližné. Klepnutím na tečku najdeš místo v seznamu. Když na počítači najedeš myší na kartu místa, ukáže se na mapě v kroužku.</div>
     </div>
     <div>
       <div class="filters" role="group" aria-label="Co zobrazit">
@@ -454,7 +455,25 @@ function drawMap() {
     p.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
     svg.appendChild(p);
   }
+  drawHot();
 }
+
+// zvýraznění místa na mapě, když je myš nad jeho kartou v seznamu
+let hotId = null;
+function drawHot() {
+  svg.querySelector("#hl")?.remove();
+  const p = hotId && PLACES.find((x) => x[0] === hotId);
+  if (!p || p[5] == null) return;
+  const [x, y] = px(p[5], p[6]);
+  const g = el("g", { id: "hl", "pointer-events": "none" });
+  g.appendChild(el("circle", { cx: x, cy: y, r: 13, fill: "none", stroke: css("--fg"), "stroke-width": 3 }));
+  g.appendChild(el("circle", { cx: x, cy: y, r: 5, fill: css("--accent") }));
+  const left = x > W - 180;
+  const tx = el("text", { x: left ? x - 18 : x + 18, y: y + 5, "text-anchor": left ? "end" : "start" });
+  tx.textContent = p[3].split(/ [–,(]/)[0];
+  g.appendChild(tx); svg.appendChild(g);
+}
+function hot(id) { if (hotId !== id) { hotId = id; drawHot(); } }
 
 function focusItem(id) {
   if (!document.getElementById("it-" + id)) setFilter("all");
@@ -514,6 +533,10 @@ function itemNode(place, withScore) {
   sb.addEventListener("click", () => toggleSeen(id));
   const ctl = document.createElement("div"); ctl.className = "ctl"; ctl.append(sb, seg);
   it.append(meta, ctl);
+  it.addEventListener("mouseenter", () => hot(id));
+  it.addEventListener("mouseleave", () => hot(null));
+  it.addEventListener("focusin", () => hot(id));
+  it.addEventListener("focusout", () => hot(null));
   return it;
 }
 
@@ -577,12 +600,12 @@ function renderTally() {
 let renderAll = function () { renderPeople(); renderTally(); renderList(); drawMap(); };
 
 function setFilter(f) {
-  filter = f;
+  filter = f; hot(null);
   document.querySelectorAll(".filters button[data-f]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === f)));
   renderList();
 }
 function setKind(k) {
-  kind = k;
+  kind = k; hotId = null;
   document.querySelectorAll(".filters button[data-k]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k)));
   renderList(); drawMap();
 }
