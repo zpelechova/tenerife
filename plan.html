@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tenerife: plán výletů</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: jeden sloupec na čtení. Tři oddíly podle ubytování, v každém celodenní výlety (karty) a krátký seznam věcí na půl dne. */
+:root {
+  --bg: #f1efe9; --surface: #ffffff; --fg: #1d1f22; --muted: #5f646b; --line: #d9d6cd;
+  --accent: #b9472a; --yes: #1f7a4d; --maybe: #b7791f; --seen: #2b5fa8; --on: #ffffff;
+  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #15171a; --surface: #1e2125; --fg: #ecebe6; --muted: #a2a7ad; --line: #33373c;
+  --accent: #e8714f; --yes: #4fbf86; --maybe: #e0a84a; --seen: #5b8fd6; --on: #15171a; color-scheme: dark } }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 17px; line-height: 1.5; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 56px; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(28px, 6vw, 40px); line-height: 1.05; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 24px; margin: 36px 0 4px; text-wrap: balance; }
+h3 { font-size: 18px; margin: 0 0 4px; }
+p { margin: 8px 0; }
+.lead { color: var(--muted); max-width: 62ch; }
+.back { display: inline-block; margin-bottom: 14px; color: var(--accent); font-size: 15px; }
+a { color: var(--accent); text-underline-offset: 2px; }
+.note { background: var(--surface); border: 2px solid var(--accent); border-radius: 12px; padding: 12px 14px; margin: 18px 0; }
+.note b { color: var(--accent); }
+.trip { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+.trip .n { display: inline-grid; place-items: center; min-width: 28px; height: 28px; border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 15px; margin-right: 8px; vertical-align: 2px; font-variant-numeric: tabular-nums; }
+.trip ul { margin: 6px 0 0; padding-left: 20px; }
+.trip li { margin: 3px 0; }
+.meta { color: var(--muted); font-size: 15px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; padding: 0 6px; margin-left: 6px; vertical-align: 2px; }
+.half { margin: 10px 0 0; padding-left: 20px; }
+.half li { margin: 4px 0; }
+.todo { list-style: none; padding: 0; margin: 10px 0; }
+.todo li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; margin: 6px 0; }
+.foot { margin-top: 32px; font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./">← Zpět na seznam míst a hlasování</a>
+  <h1>Tenerife: plán výletů</h1>
+  <p class="lead">Sestaveno 19. 12. 2026 z hlasů „Chci“. Je to 8 celodenních výletů a k nim krátké věci na půl dne. Výlety jsou seřazené podle toho, odkud je to nejblíž, protože se během pobytu stěhujeme.</p>
+
+  <div class="note">
+    <p><b>Nejdřív počasí.</b> Na 19. a 20. 12. platí výstraha meteorologů: silný vítr, velké vlny na severu a sníh na horách. Na severním pobřeží mají být silné vlny i 21. 12. První dny proto patří věcem kolem Porís. Na sever a na Teide až od 22. 12.</p>
+  </div>
+
+  <h2>Z Porís de Abona</h2>
+  <p class="meta">Odtud je nejblíž na sever ostrova, do Santa Cruz a na východní stranu Teide.</p>
+
+  <div class="trip">
+    <h3><span class="n">1</span>Sever: Rambla de Castro a Puerto de la Cruz</h3>
+    <p class="meta">Celý den · cesta asi hodinu</p>
+    <ul>
+      <li>Ráno <b>Rambla de Castro</b>, tentokrát od vyhlídky San Pedro: okruh 4,3 km palmovým hájem kolem pevnůstky a ruiny vodárny. To je ta část, kterou jsme v roce 2024 nedošli.</li>
+      <li>Oběd v <b>Puerto de la Cruz</b>.</li>
+      <li>Odpoledne koupání v mořských bazénech <b>Lago Martiánez</b> (7 € dospělý, 4 € dítě).</li>
+      <li><b>Playa Jardín</b> jen když ji radnice zrovna nemá zavřenou kvůli vodě.</li>
+    </ul>
+  </div>
+
+  <div class="trip">
+    <h3><span class="n">2</span>Las Teresitas a Santa Cruz</h3>
+    <p class="meta">Celý den · cesta asi 45 minut</p>
+    <ul>
+      <li><b>Playa de Las Teresitas</b>: voda je za vlnolamem klidná, takže se dá koupat i ve dnech, kdy jinde na severu bouří.</li>
+      <li>Vyhlídka nad pláží a ryby k obědu v <b>San Andrés</b>.</li>
+      <li>Cestou tam tržnice v Santa Cruz (má otevřeno jen do 14 h), nebo cestou zpět park Palmetum (10–18 h).</li>
+    </ul>
+  </div>
+
+  <div class="trip">
+    <h3><span class="n">3</span>Teide od východu: observatoř a Alto de Guamaso <span class="tag">rezervace</span></h3>
+    <p class="meta">Celý den · cesta asi hodinu a čtvrt · všechno leží na jedné silnici</p>
+    <ul>
+      <li><b>Mirador de Chipeque</b>: vyhlídka nad mraky.</li>
+      <li><b>Observatoř Teide</b>: prohlídka s průvodcem 1,5 h, kolem 21 € za dospělého, děti 8–16 let levněji. Jen s rezervací.</li>
+      <li><b>El Portillo a okruh Alto de Guamaso</b>: 2,4 km skoro po rovině. Ten úžasný z minula.</li>
+      <li>Je to ve 2 000 m: bundy a čepice. Po sněžení bývá silnice zavřená, ráno ověřit.</li>
+    </ul>
+  </div>
+
+  <p><b>Na půl dne kolem Porís:</b></p>
+  <ul class="half">
+    <li>pěšky z domu k majáku Punta de Abona, 5,3 km tam a zpět,</li>
+    <li>skalní oblouk Arco de Tajao, okruh 2,7 km, 10 minut autem,</li>
+    <li>nedělní trh na náměstí v Porís,</li>
+    <li>farmářský trh San Isidro, sobota a neděle do 14 h,</li>
+    <li>přehrada Presa del Río, 5,5 km.</li>
+  </ul>
+
+  <h2>Z La Tejita</h2>
+  <p class="meta">Odtud je nejblíž na Teide od jihu, přes Vilaflor.</p>
+
+  <div class="trip">
+    <h3><span class="n">4</span>Paisaje Lunar</h3>
+    <p class="meta">Celý den · cesta do Vilafloru asi 40 minut</p>
+    <ul>
+      <li>Bílé skalní věže v borovém lese. V hlasování mají dvě Chci.</li>
+      <li>Celý okruh z Vilafloru má 13,5 km, to je s dětmi moc. Kratší cesta z lesní cesty Madre del Agua má 7,6 km a trvá 2,5 až 3 hodiny.</li>
+      <li>Kde přesně se dá u kratší cesty zaparkovat, se zdroje neshodnou. Ověřit před cestou.</li>
+    </ul>
+  </div>
+
+  <div class="trip">
+    <h3><span class="n">5</span>Lanovka na Teide a večer hvězdy <span class="tag">lístky předem</span></h3>
+    <p class="meta">Celý den · cesta asi hodinu</p>
+    <ul>
+      <li><b>Lanovka</b> jezdí v zimě 9–17 h, poslední jízda nahoru je v 16 h. Při větru nejezdí. Podle jednoho zdroje nejezdí ani 25. 12.</li>
+      <li><b>Vrchol Teide</b>: povolení se rezervuje až 28 dní předem a bývá pryč. Na náš pobyt už nejspíš není, ale na tenerifeon.es se občas uvolní místo.</li>
+      <li>Než se setmí, okruh <b>Montaña Majúa</b> hned pod lanovkou (3,5 km), který už známe.</li>
+      <li><b>Hvězdy</b>: organizovaný večer s dalekohledy stojí kolem 180 € za osobu. Zadarmo to jde taky: zůstat po západu slunce na vyhlídce u silnice. Teplé oblečení.</li>
+    </ul>
+  </div>
+
+  <p><b>Na půl dne kolem La Tejita:</b></p>
+  <ul class="half">
+    <li>Montaña Roja a koupání na pláži La Tejita,</li>
+    <li>El Médano, v sobotu s trhem na náměstí,</li>
+    <li>Montaña Pelada, okruh 6,3 km, nebo Montaña Bocinegro, 3,1 km,</li>
+    <li>Los Abrigos: čerstvé ryby, v úterý večer trh na nábřeží.</li>
+  </ul>
+
+  <h2>Z Costa del Silencio</h2>
+  <p class="meta">Odtud je nejblíž do Costa Adeje a na severozápad ostrova.</p>
+
+  <div class="trip">
+    <h3><span class="n">6</span>Siam Park</h3>
+    <p class="meta">Celý den · cesta asi 20 minut</p>
+    <ul>
+      <li>Otevřeno 10–17 h. Podle většiny zdrojů i 25. 12. a 1. 1.</li>
+      <li>Dospělý od 44 €, lístky se vyplatí koupit předem.</li>
+    </ul>
+  </div>
+
+  <div class="trip">
+    <h3><span class="n">7</span>Barranco del Infierno a kaktusová farma <span class="tag">rezervace</span></h3>
+    <p class="meta">Celý den · cesta do Adeje asi 25 minut</p>
+    <ul>
+      <li>Dopoledne <b>Barranco del Infierno</b>: soutěskou k vodopádu, 6,3 km, asi 3 hodiny. Rezervace je povinná, 16 € za dospělého.</li>
+      <li>Odpoledne <b>Finca Tuno Canarias</b>: farma s červenými opunciemi, prohlídka 90 minut s ochutnávkou a výkladem i česky. 18 € dospělý, děti 3–12 let polovic.</li>
+    </ul>
+  </div>
+
+  <div class="trip">
+    <h3><span class="n">8</span>Severozápad: jezírka Erjos a vanilková farma <span class="tag">rezervace</span></h3>
+    <p class="meta">Celý den · cesta asi hodinu až hodinu a čtvrt</p>
+    <ul>
+      <li><b>Charcas de Erjos</b>: krátká procházka z vesnice k jezírkům.</li>
+      <li><b>Permakulturní farma La Canopea</b> v Los Silos: jedlý les a vanilka, prohlídka asi hodinu, kolem 40 € za osobu, nejvýš 8 lidí.</li>
+      <li>Když bude klidné moře, cestou koupání v lávových bazénech <b>El Caletón</b> v Garachicu.</li>
+    </ul>
+  </div>
+
+  <p><b>Na půl dne kolem Costa del Silencio:</b></p>
+  <ul class="half">
+    <li>Montaña Amarilla, lehký okruh 2,6 km u moře,</li>
+    <li>banánová farma Las Margaritas, kde se nám minule líbilo,</li>
+    <li>farmářský trh Las Chafiras, sobota a neděle 8–14 h,</li>
+    <li>Malpaís de Rasca k majáku, 6,3 km po rovině.</li>
+  </ul>
+
+  <h2>Co zařídit předem</h2>
+  <ul class="todo">
+    <li><b>Observatoř Teide</b> – rezervace prohlídky (výlet 3).</li>
+    <li><b>Lanovka na Teide</b> – lístky na konkrétní den a hodinu (výlet 5).</li>
+    <li><b>Barranco del Infierno</b> – rezervace na barrancodelinfierno.es (výlet 7).</li>
+    <li><b>Finca Tuno Canarias</b> – rezervace času na jejich webu (výlet 7).</li>
+    <li><b>La Canopea</b> – rezervace prohlídky (výlet 8).</li>
+    <li><b>Siam Park</b> – lístky předem, není nutné, ale ušetří frontu (výlet 6).</li>
+  </ul>
+
+  <p class="foot">Časy jízdy jsou odhad, neměřila jsem je. Ceny a otevírací doby jsou z webu z listopadu a prosince 2026 a o svátcích se můžou lišit. Na pláži vždy rozhoduje vlajka plavčíků.</p>
+</div>
+</body>
+</html>
