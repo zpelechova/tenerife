@@ -146,6 +146,7 @@ button:focus-visible, .pin:focus-visible { outline: 2px solid var(--accent); out
         <button type="button" id="f-all" data-f="all" aria-pressed="true">Vše</button>
         <button type="button" id="f-todo" data-f="todo" aria-pressed="false">Zbývá mi</button>
         <button type="button" id="f-mine" data-f="mine" aria-pressed="false">Moje Chci</button>
+        <button type="button" id="f-maybe" data-f="maybe" aria-pressed="false">Moje Možná</button>
         <button type="button" id="f-top" data-f="top" aria-pressed="false">Žebříček</button>
         <button type="button" id="f-new" data-f="new" aria-pressed="false">Nebyli jsme</button>
         <button type="button" id="f-videli" data-f="videli" aria-pressed="false">Byli jsme</button>
@@ -499,6 +500,7 @@ function matches(p) {
   if (kind !== "all" && p[2] !== kind) return false;
   if (filter === "todo") return !!me && !voteOf(me, id);
   if (filter === "mine") return !!me && voteOf(me, id) === "chci";
+  if (filter === "maybe") return !!me && voteOf(me, id) === "mozna";
   if (filter === "top") { const t = tallyOf(id); return t.chci.length + t.mozna.length > 0; }
   if (filter === "videli") return seen(id);
   if (filter === "new") return !seen(id);
@@ -555,7 +557,7 @@ function renderList() {
   const list = document.getElementById("list");
   list.textContent = "";
   const empty = (text) => { const p = document.createElement("p"); p.className = "hint"; p.style.color = "var(--muted)"; p.textContent = text; list.append(p); };
-  if ((filter === "todo" || filter === "mine") && !me) { empty("Nejdřív nahoře vyber svoje jméno."); return; }
+  if ((filter === "todo" || filter === "mine" || filter === "maybe") && !me) { empty("Nejdřív nahoře vyber svoje jméno."); return; }
   if (filter === "top") {
     // žebříček: nejvíc Chci, pak nejvíc Možná, pak nejmíň Ne
     const rows = PLACES.filter(matches).map((p) => [p, tallyOf(p[0])])
